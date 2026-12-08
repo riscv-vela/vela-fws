@@ -416,7 +416,6 @@ pub fn tor_region_init<'a>(
 
     let region_idx = region_idx.unwrap();
 
-    // FIXME: looks incorrect logic below.
     // initialize the region
     unsafe {
         REGIONS[region_idx] = Some(Region {
@@ -429,10 +428,15 @@ pub fn tor_region_init<'a>(
         });
 
         REGION_DEF_BITMAP |= 1 << region_idx;
+        // A TOR region occupies the consecutive register pair (reg_idx,
+        // reg_idx + 1) -- set_wg() programs both slots -- so reserve both.
+        // The previous `if reg_idx > 0` guard skipped reg_idx + 1 when
+        // reg_idx == 0, which would let a later allocation reuse that slot.
+        // reg_idx is never 0 today (slot 0 is reserved in REG_BITMAP's
+        // initialiser), so this removes a latent double-allocation with no
+        // change in current behaviour.
         REG_BITMAP |= 1 << reg_idx;
-    }
-    if reg_idx > 0 {
-        unsafe { REG_BITMAP |= 1 << (reg_idx + 1) };
+        REG_BITMAP |= 1 << (reg_idx + 1);
     }
 
     Ok(region_idx)

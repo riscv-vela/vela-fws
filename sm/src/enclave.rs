@@ -282,6 +282,23 @@ pub fn enclave_exists(enclaves: &[Option<Enclave>], eid: usize) -> bool {
  * This may fail if: it cannot allocate PMP regions, EIDs, etc
  */
 pub fn create_enclave<'a>(create_args: &KeystoneSBICreate) -> Result<&'a Enclave, Error> {
+    // create_args comes from the untrusted host and drives the enclave's
+    // isolation regions, so validate it before use.  The EPM must be a
+    // non-empty, non-wrapping range, and Keystone lays the image out as
+    // runtime <= user <= free, all inside the EPM.
+    let epm_start = create_args.epm_region.paddr;
+    let epm_end = match epm_start.checked_add(create_args.epm_region.size) {
+        Some(end) if create_args.epm_region.size != 0 => end,
+        _ => return Err(Error::Invalid),
+    };
+    if !(epm_start <= create_args.runtime_paddr
+        && create_args.runtime_paddr <= create_args.user_paddr
+        && create_args.user_paddr <= create_args.free_paddr
+        && create_args.free_paddr <= epm_end)
+    {
+        return Err(Error::Invalid);
+    }
+
     let pa_params = RuntimePAParams {
         dram_base: create_args.epm_region.paddr,
         dram_size: create_args.epm_region.size,
@@ -293,8 +310,6 @@ pub fn create_enclave<'a>(create_args: &KeystoneSBICreate) -> Result<&'a Enclave
         free_requested: create_args.free_requested,
     };
     let enclave: &mut Enclave = Enclave::allocate(pa_params)?;
-
-    // TODO: Check if create_args is valid
 
     // create a PMP region bound to the enclave
     if let Ok(region) = isolator::region_init(

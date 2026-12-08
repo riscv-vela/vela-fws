@@ -18,6 +18,10 @@ pub extern "C" fn sbi_sm_create_enclave(
 ) -> isize {
     let _sm = SM_LOCK.lock();
     dbg!("[create_enclave]");
+    if create_args.is_null() {
+        dbg!("[create_enclave] null create_args pointer");
+        return Error::Invalid as isize;
+    }
     let create_args = unsafe { &*create_args };
     let ret = match enclave::create_enclave(create_args) {
         Ok(enclave) => {

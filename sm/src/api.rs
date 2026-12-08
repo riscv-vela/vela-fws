@@ -28,7 +28,7 @@ pub extern "C" fn sbi_sm_create_enclave(
         }
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     ret as isize
@@ -42,7 +42,7 @@ pub extern "C" fn sbi_sm_destroy_enclave(eid: usize) -> isize {
         Ok(_) => Error::Success,
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     ret as isize
@@ -57,7 +57,7 @@ pub extern "C" fn sbi_sm_enter_enclave(regs: &mut TrapFrame, eid: usize) -> isiz
         Ok(_) => Error::Success,
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
         let mcause_val = csr_read!(mcause);
@@ -73,7 +73,7 @@ pub extern "C" fn sbi_sm_resume_enclave(regs: &mut TrapFrame, eid: usize) -> isi
         Err(err) => {
             if err != Error::Interrupted && err != Error::EdgeCallHost {
                 dbg!("Failed {:?}", err);
-                panic!("Failed {:?}", err);
+                err
             } else {
                 err
             }
@@ -95,7 +95,7 @@ pub extern "C" fn sbi_sm_stop_enclave(regs: &mut TrapFrame, request: usize) -> i
         Err(err) => {
             if err != Error::Interrupted && err != Error::EdgeCallHost {
                 dbg!("Failed {:?}", err);
-                panic!("Failed {:?}", err);
+                err
             } else {
                 err
             }
@@ -112,7 +112,7 @@ pub extern "C" fn sbi_sm_exit_enclave(regs: &mut TrapFrame) -> isize {
         Ok(_) => Error::Success,
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     ret as isize
@@ -130,7 +130,7 @@ pub extern "C" fn sbi_sm_create_shm_region(rid: *mut usize, pa: usize, size: usi
         }
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     unsafe {
@@ -159,7 +159,7 @@ pub extern "C" fn sbi_sm_map_shm_region(regs: &mut TrapFrame, rid: usize) -> isi
                 );
             }
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     unsafe {
@@ -180,7 +180,7 @@ pub extern "C" fn sbi_sm_unmap_shm_region(rid: usize) -> isize {
         Ok(_) => Error::Success,
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     unsafe {
@@ -197,7 +197,7 @@ pub extern "C" fn sbi_sm_change_shm_region(rid: usize, dyn_perm: i8) -> isize {
         Ok(_) => Error::Success,
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     ret as isize
@@ -216,7 +216,7 @@ pub extern "C" fn sbi_sm_share_shm_region(rid: usize, eid2share: usize, st_perm:
         Ok(_) => Error::Success,
         Err(err) => {
             dbg!("Failed {:?}", err);
-            panic!("Failed {:?}", err);
+            err
         }
     };
     ret as isize
